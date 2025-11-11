@@ -1,0 +1,202 @@
+ UBUNTU NETWORKING, FIREWALL & WEB SERVER SETUP
+
+Overview
+
+This documentation walks through Ubuntu server setup, which includes:
+
+Configuring static IP addresses using Netplan
+
+Managing and securing network interfaces
+
+Setting up and enforcing rules with UFW 
+
+Installing and configuring Nginx to host a basic website
+
+Configuring and verifying DNS (Domain Name System) resolution
+
+Section 1 — Network Configuration:
+	
+1. Check Current Network Information
+Using the modern ip command:
+ip addr
+
+2. Set a Static IP Address (Using Netplan)
+Step 1: Identify Network Interface
+ip link show
+
+Step 2: Open Netplan Configuration
+sudo nano /etc/netplan/00-installer-config.yaml
+
+Step 3: Example Configuration
+network:
+  version: 2
+  renderer: networkd
+  ethernets:
+    ens33:
+      dhcp4: no
+      addresses:
+        - 192.168.1.100/24
+      routes:
+        - to: default
+          via: 192.168.1.1
+      nameservers:
+        addresses: [8.8.8.8, 8.8.4.4]
+
+Step 4: Secure and Apply Configuration
+sudo chmod 600 /etc/netplan/00-installer-config.yaml
+sudo netplan apply
+
+step 5: Networking Utilities
+Install Common Tools
+
+ sudo apt update
+sudo apt install net-tools -y
+
+step 6: Show Routing Table
+ip route show
+
+ step 7: Test Network Connectivity
+
+Check internet reachability:
+
+ping 8.8.8.8 -c 4
+
+
+Check DNS name resolution:
+
+ping google.com -c 4
+
+
+Section 2 — Firewall Configuration:
+
+Configure the UFW Firewall
+Step 1: Install UFW
+sudo apt install ufw -y
+
+Step 2: Check Firewall Status
+sudo ufw status
+
+ Step 3: Set Default Policies
+sudo ufw default deny incoming
+sudo ufw default allow outgoing
+
+Step 4: Allow Common Services
+sudo ufw allow ssh
+sudo ufw allow http
+sudo ufw allow https
+
+Step 5: Enable UFW
+sudo ufw enable
+
+
+Step 6: Verify Active Rules
+sudo ufw status verbose
+
+Section 3 — Install and Configure Nginx:
+
+Install and Configure Nginx on Ubuntu
+
+Step 1: Update the System
+sudo apt update
+sudo apt upgrade -y
+
+Step 2: Install Nginx
+sudo apt install nginx -y
+
+
+Check Nginx status:
+
+sudo systemctl status nginx
+
+Step 3: Allow Nginx Through Firewall
+sudo ufw allow 'Nginx Full'
+sudo ufw status
+
+Configuration of a Basic Website
+Step 1: Create Website Directory
+sudo mkdir -p /var/www/mywebsite/html
+
+Step 2: Set Permissions
+sudo chown -R $USER:$USER /var/www/mywebsite/html
+
+ Step 3: Create a Simple Webpage
+nano /var/www/mywebsite/html/index.html
+
+
+Add this content:
+
+<!DOCTYPE html>
+<html>
+<head>
+  <title>My Ubuntu Nginx Site</title>
+</head>
+<body>
+  <h1>Welcome to my website!</h1>
+  <p>Hosted on Ubuntu with Nginx 🚀</p>
+</body>
+</html>
+
+Step 4: Configure Nginx Virtual Host (Server Block)
+ Create a New Config File
+sudo nano /etc/nginx/sites-available/mywebsite
+
+ Add This Configuration
+server {
+    listen 80;
+    listen [::]:80;
+
+    server_name mywebsite.local;
+
+    root /var/www/mywebsite/html;
+    index index.html;
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+}
+
+ Enable the Site
+sudo ln -s /etc/nginx/sites-available/mywebsite /etc/nginx/sites-enabled/
+
+ Test and Reload Nginx
+sudo nginx -t
+sudo systemctl reload nginx
+
+Test Locally
+curl http://localhost
+
+
+
+
+Section 4 — Domain Name System (DNS):
+
+ DNS Configuration
+Step 1: DNS Basics
+
+DNS (Domain Name System) translates human-readable names (like example.com) into IP addresses (like 192.168.1.100).
+
+Step 2: View Current DNS Settings
+resolvectl status
+
+Step 3: Use a Public DNS Service
+
+Open the configuration file:
+
+sudo nano /etc/systemd/resolved.conf
+
+
+Add:
+
+[Resolve]
+DNS=8.8.8.8 1.1.1.1
+FallbackDNS=9.9.9.9
+
+
+Restart the resolver:
+
+sudo systemctl restart systemd-resolved
+
+
+Verify:
+
+resolvectl status
